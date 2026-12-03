@@ -13,7 +13,11 @@ modes.forEach((mode) => { const option = document.createElement('option'); optio
 
 let selectedCountry = null; let engine;
 const renderer = new GlobeRenderer(el.canvas, repository.getAll(), { onSelect: (country) => { if (engine?.state === GAME_STATES.ACTIVE_ROUND) submit(country); }, onHover: (country) => { if (!country) { el.tooltip.hidden = true; return; } el.tooltip.hidden = false; el.tooltip.innerHTML = `<strong>${country.name}</strong><span>${country.capital} · ${country.continent}</span>`; } });
-engine = new GameEngine(repository, score, modes, { onStateChange: render });
+// Construct the engine before attaching the renderer callback. The engine emits
+// its initial state from the constructor, so the callback must not run while
+// the `engine` variable is still awaiting its assignment.
+engine = new GameEngine(repository, score, modes);
+engine.callbacks.onStateChange = render;
 
 function submit(country) { selectedCountry = country; el.search.value = country.name; const result = engine.submitGuess(country); if (!result.accepted) { flash(result.message, result.duplicate ? 'warning' : 'muted'); return; } renderer.setGuess(country, result); renderFeedback(result); }
 function renderFeedback(result) { if (result.correct) { el.feedback.className = 'feedback exact'; el.feedback.innerHTML = `EXACT MATCH · <strong>${result.target.name}</strong> · +${result.reward.points} pts`; } else { el.feedback.className = `feedback ${result.band}`; el.feedback.innerHTML = `<strong>${result.band.toUpperCase()}</strong> · ${formatDistance(result.distance)} ${result.direction} ${result.arrow} · ${result.target.name === result.guess.name ? '' : 'keep exploring'}`; } if (result.clue) el.clue.innerHTML = `<span>UNLOCKED CLUE ${Math.min(result.attempt, 3)}</span>${result.clue}`; }

@@ -64,13 +64,13 @@ The **Model Context Protocol (MCP)** is an open standard that connects AI client
 ## 5. Multi-Agent Workflow & Application Output
 
 ### Agent 1 — Developer Agent (`Implement`)
-![Developer Agent Chat](./images/agent1_developer.png)
+![Developer Agent Chat](./images/Agent1_developer.png)
 
 ### Agent 2 — Evaluator Agent (`Evaluate`)
-![Evaluator Agent Chat](./images/agent2_evaluator.png)
+![Evaluator Agent Chat](./images/Agent2_evaluator.png)
 
 ### Agent 3 — Tester Agent (`Test`)
 ![Tester Agent Chat & Passing Tests](./images/Agent3_tester.png)
 
 ### Final Application Output — Global Explorer
-![Global Explorer Running Game](./images/game_output.png)
+![Global Explorer Running Game](./images/game_output_final.png)

@@ -1,8 +1,8 @@
 # Agentic Programming Lab — Global Explorer (Interactive Mystery Globe)
 
 * **Development Document (3+ Revisions):** [DEVELOPMENT_DOC.md](./DEVELOPMENT_DOC.md)
-
-* **Source Code:** [`.`](.)
+* **Evaluator Audit Report:** [EVALUATOR_AGENT.md](./EVALUATOR_AGENT.md)
+* **Source Code:** [`./Source Code`](./Source%20Code)
 * **Automated Test Suite:** [`./tests`](./tests)
 
 ---

@@ -6,26 +6,17 @@ export class BaseChallenge {
 }
 
 export class CapitalChallenge extends BaseChallenge {
-  constructor() { super('capital', 'Capital Quest', 'Find the country whose capital matches the clue.'); }
+  constructor() { super('capital', 'Capital Challenge', 'A capital is shown as the clue. Select the country that contains it, then lock in your answer.'); }
   generatePrompt(country) { return `Which country has <strong>${country.capital}</strong> as its capital?`; }
   validateAnswer(guess, country) { return this.normalize(guess) === this.normalize(country.name); }
 }
 
-export class ContinentChallenge extends BaseChallenge {
-  constructor() { super('continent', 'Continental Sprint', 'Find a country hidden on the highlighted continent.'); }
-  generatePrompt(country) { return `Click or choose a country in <strong>${country.continent}</strong>.`; }
-  validateAnswer(guess, country) {
-    const value = typeof guess === 'object' ? guess?.continent : guess;
-    return this.normalize(value) === this.normalize(country.continent);
-  }
-}
-
-export class MysteryClueChallenge extends BaseChallenge {
-  constructor() { super('mystery', 'Mystery Clues', 'Use progressive clues to uncover the mystery country.'); }
+export class MysteryGlobeChallenge extends BaseChallenge {
+  constructor() { super('mystery', 'Mystery Globe', 'Use distance feedback and progressive clues to find the hidden country.'); }
   generatePrompt(country, attempt = 1) { return `<span class="clue-label">CLUE ${attempt}</span> ${country.getHint(attempt)}`; }
   validateAnswer(guess, country) { return this.normalize(guess) === this.normalize(country.name); }
 }
 
 export function createChallengeModes() {
-  return [new CapitalChallenge(), new ContinentChallenge(), new MysteryClueChallenge()];
+  return [new MysteryGlobeChallenge(), new CapitalChallenge()];
 }

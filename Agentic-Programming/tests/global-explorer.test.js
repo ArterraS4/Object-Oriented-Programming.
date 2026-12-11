@@ -48,56 +48,56 @@ test('repository contains at least 235 valid entries with valid coordinates', ()
   }
 });
 
-test('score increases for correct answers and lives never fall below zero', () => {
-  const score = new ScoreManager(2);
+test('score tracks unlimited guesses and streaks without lives', () => {
+  const score = new ScoreManager();
 
   assert.deepEqual(score.awardCorrect(), { points: 100, multiplier: 1 });
   assert.equal(score.score, 100);
-  assert.equal(score.lives, 2);
+  assert.equal(score.streak, 1);
 
   assert.equal(score.recordMiss(), 1);
-  assert.equal(score.recordMiss(), 0);
-  assert.equal(score.recordMiss(), 0);
-  assert.equal(score.lives, 0);
-  assert.ok(score.lives >= 0);
+  assert.equal(score.recordMiss(), 2);
+  assert.equal(score.recordMiss(), 3);
+  assert.equal(score.guesses, 3);
+  assert.equal(score.isGameOver(), false);
 });
 
-test('rejects unrecognized and duplicate guesses without deducting a life', () => {
+test('rejects unrecognized and duplicate guesses without changing guess count', () => {
   const engine = createEngine();
   engine.start('mystery', true);
   const wrongGuess = repository.getAll().find((country) => country.iso !== engine.target.iso);
 
   const unrecognized = engine.submitGuess('not-a-real-location');
   assert.equal(unrecognized.accepted, false);
-  assert.equal(engine.scoreManager.lives, 3);
+  assert.equal(engine.scoreManager.guesses, 0);
 
   const firstGuess = engine.submitGuess(wrongGuess);
   assert.equal(firstGuess.accepted, true);
-  assert.equal(engine.scoreManager.lives, 2);
+  assert.equal(engine.scoreManager.guesses, 1);
 
   const duplicate = engine.submitGuess(wrongGuess);
   assert.equal(duplicate.accepted, false);
   assert.equal(duplicate.duplicate, true);
-  assert.equal(engine.scoreManager.lives, 2);
+  assert.equal(engine.scoreManager.guesses, 1);
 });
 
-test('clamps lives at zero and blocks submitGuess after GAME_OVER', () => {
-  const engine = createEngine(1);
+test('allows unlimited misses and blocks submitGuess after session GAME_OVER', () => {
+  const engine = createEngine();
   engine.start('mystery', true);
-  const wrongGuess = repository.getAll().find((country) => country.iso !== engine.target.iso);
-
-  const miss = engine.submitGuess(wrongGuess);
-  assert.equal(miss.accepted, true);
-  assert.equal(engine.scoreManager.lives, 0);
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const guess = repository.getAll().find((country) => country.iso !== engine.target.iso && !engine.guessedThisRound.has(country.iso));
+    assert.equal(engine.submitGuess(guess).accepted, true);
+  }
+  assert.equal(engine.state, GAME_STATES.ACTIVE_ROUND);
+  assert.equal(engine.scoreManager.guesses, 20);
+  for (let round = 0; round < 10; round += 1) {
+    assert.equal(engine.submitGuess(engine.target).correct, true);
+    if (round < 9) engine.continue();
+  }
+  assert.equal(engine.state, GAME_STATES.ROUND_RESULT);
+  engine.continue();
   assert.equal(engine.state, GAME_STATES.GAME_OVER);
-
-  const afterGameOver = engine.submitGuess(wrongGuess);
-  assert.equal(afterGameOver.accepted, false);
-  assert.equal(afterGameOver.locked, true);
-  assert.equal(engine.scoreManager.lives, 0);
-
-  engine.submitGuess(wrongGuess);
-  assert.equal(engine.scoreManager.lives, 0);
+  assert.equal(engine.submitGuess('France').locked, true);
 });
 
 test('blocks guesses outside ACTIVE_ROUND state', () => {

@@ -259,5 +259,5 @@ export class CountryRepository {
   findByName(value) { return this.byName.get(String(value ?? '').trim().toLowerCase()) || null; }
   findByIso(value) { return this.findByName(value); }
   filterByContinent(continent, options) { return this.getAll(options).filter((country) => country.continent === continent); }
-  search(query, options = {}) { const needle = String(query ?? '').trim().toLowerCase(); if (!needle) return []; return this.getAll(options).filter((country) => `${country.name} ${country.capital} ${country.region}`.toLowerCase().includes(needle)).slice(0, 12); }
+  search(query, options = {}) { const needle = String(query ?? '').trim().toLowerCase(); if (!needle) return []; return this.getAll(options).filter((country) => `${country.name} ${country.iso} ${country.capital} ${country.region} ${country.parentCountry || ''}`.toLowerCase().includes(needle)).slice(0, 12); }
 }

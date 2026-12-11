@@ -13,6 +13,7 @@ export class GlobeRenderer {
     this.zoom = 1;
     this.drag = null;
     this.features = [];
+    this.shapes = [];
     this.hitPaths = [];
     this.guesses = new Map();
     this.frame = 0;
@@ -38,9 +39,26 @@ export class GlobeRenderer {
       if (!response.ok) throw new Error('World map unavailable');
       const topology = await response.json();
       this.features = globalThis.topojson.feature(topology, topology.objects.countries).features;
+      // world-atlas stores some countries as MultiPolygons (and some as a
+      // collection of islands). Flatten them into drawable pieces while
+      // retaining the source name for hit-testing against the game catalogue.
+      this.shapes = this.features.flatMap((feature) => {
+        const geometry = feature.geometry;
+        if (!geometry) return [];
+        const polygons = geometry.type === 'Polygon'
+          ? [geometry.coordinates]
+          : geometry.type === 'MultiPolygon'
+            ? geometry.coordinates
+            : [];
+        return polygons.map((polygon) => ({
+          countryName: feature.properties?.name || feature.id || '',
+          polygon
+        }));
+      });
       this.requestDraw();
     } catch {
       this.features = [];
+      this.shapes = [];
       this.requestDraw();
     }
   }
@@ -111,7 +129,7 @@ export class GlobeRenderer {
     this.hitPaths = [];
     const countryByName = new Map(this.countries.flatMap((country) => [[normalize(country.name), country], ...country.aliases.map((alias) => [normalize(alias), country])]));
     this.shapes.forEach((shape) => {
-      const country = countryByName.get(shape.countryName);
+      const country = countryByName.get(normalize(shape.countryName)) || this.countryForShape(shape);
       const path = this.pathFor(shape.polygon);
       const result = country ? this.guesses.get(country.iso) : null;
       const color = this.heatColor(result?.band);
@@ -128,6 +146,27 @@ export class GlobeRenderer {
     ctx.restore();
     ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, TAU); ctx.strokeStyle = 'rgba(114, 235, 255, .78)'; ctx.lineWidth = 1.25; ctx.stroke();
+  }
+
+  countryForShape(shape) {
+    const aliases = {
+      'unitedstatesofamerica': 'unitedstates',
+      'russianfederation': 'russia',
+      'republicofkorea': 'southkorea',
+      'democraticpeoplesrepublicofkorea': 'northkorea',
+      'iranislamicrepublicof': 'iran',
+      'vietnamsocialistrepublicof': 'vietnam',
+      'laopeoplesdemocraticrepublic': 'laos',
+      'bolivarianrepublicofvenezuela': 'venezuela',
+      'unitedrepublicoftanzania': 'tanzania',
+      'democraticrepublicofthecongo': 'democraticrepublicofthecongo',
+      'republicofmoldova': 'moldova',
+      'czechrepublic': 'czechia',
+      'ivorycoast': "coted'ivoire",
+      'swaziland': 'eswatini'
+    };
+    const name = aliases[normalize(shape.countryName)] || normalize(shape.countryName);
+    return this.countries.find((country) => normalize(country.name) === name) || null;
   }
 
   drawSpace(ctx) {
@@ -161,6 +200,6 @@ export class GlobeRenderer {
   countryAt(point) { for (let index = this.hitPaths.length - 1; index >= 0; index -= 1) if (this.context.isPointInPath(this.hitPaths[index].path, point.x, point.y)) return this.hitPaths[index].country; return null; }
   beginDrag(event) { this.canvas.setPointerCapture(event.pointerId); this.drag = { x: event.clientX, y: event.clientY, moved: false }; this.canvas.style.cursor = 'grabbing'; }
   moveDrag(event) { if (!this.drag) return; const dx = event.clientX - this.drag.x; const dy = event.clientY - this.drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) this.drag.moved = true; this.rotation.longitude += dx * .42; this.rotation.latitude += dy * .3; this.rotation.latitude = Math.max(-70, Math.min(70, this.rotation.latitude)); this.drag.x = event.clientX; this.drag.y = event.clientY; this.requestDraw(); }
-  endDrag(event) { if (this.drag && !this.drag.moved) { const country = this.countryAt(this.pointerPoint(event)); if (country) this.onSelect(country); } this.drag = null; this.canvas.style.cursor = 'grab'; }
+  endDrag(event) { if (this.drag && !this.drag.moved && event) { const country = this.countryAt(this.pointerPoint(event)); if (country) this.onSelect(country); } this.drag = null; this.canvas.style.cursor = 'grab'; }
 }
 
